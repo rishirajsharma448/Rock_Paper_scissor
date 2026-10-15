@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rock Paper Scissors — Premium Arcade</title>
+  <meta name="description" content="A premium, interactive Rock Paper Scissors game featuring smooth animations, score tracking, and an immersive dark mode UI.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: rgba(255, 255, 255, 0.03);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      
+      --color-rock: #ff5e62;
+      --color-rock-glow: rgba(255, 94, 98, 0.35);
+      --color-paper: #00f2fe;
+      --color-paper-glow: rgba(0, 242, 254, 0.35);
+      --color-scissors: #00ff87;
+      --color-scissors-glow: rgba(0, 255, 135, 0.35);
+      
+      --accent-color: #8b5cf6;
+      --accent-glow: rgba(139, 92, 246, 0.25);
+      
+      --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      
+      --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      --transition-fast: all 0.15s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Background decorative blobs */
+    body::before, body::after {
+      content: '';
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      filter: blur(120px);
+      z-index: -1;
+      opacity: 0.15;
+    }
+
+    body::before {
+      background: var(--color-paper);
+      top: 10%;
+      left: 10%;
+    }
+
+    body::after {
+      background: var(--color-rock);
+      bottom: 10%;
+      right: 10%;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Header & Scoreboard */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 2rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .logo-area h1 {
+      font-size: 1.5rem;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: 0.1rem;
+      background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 0.5rem 1.5rem;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .score-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 60px;
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.05rem;
+    }
+
+    .score-value {
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+      transition: var(--transition-fast);
+    }
+
+    .score-value.bump {
+      transform: scale(1.2);
+      color: var(--color-scissors);
+    }
+
+    .score-divider {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--border-color);
+    }
+
+    /* Game Arena */
+    .arena {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1.5rem;
+      min-height: 250px;
+    }
+
+    .duel-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      perspective: 1000px;
+    }
+
+    .box-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1rem;
+      color: var(--text-secondary);
+    }
+
+    .choice-placeholder {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.02);
+      border: 2px dashed var(--border-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2.5rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    /* States when chosen */
+    .choice-placeholder.selected {
+      border-style: solid;
+      background: var(--bg-secondary);
+      border-width: 3px;
+      transform: rotateY(360deg);
+    }
+
+    .choice-placeholder.rock-selected {
+      border-color: var(--color-rock);
+      box-shadow: 0 0 25px var(--color-rock-glow);
+      color: var(--color-rock);
+    }
+
+    .choice-placeholder.paper-selected {
+      border-color: var(--color-paper);
+      box-shadow: 0 0 25px var(--color-paper-glow);
+      color: var(--color-paper);
+    }
+
+    .choice-placeholder.scissors-selected {
+      border-color: var(--color-scissors);
+      box-shadow: 0 0 25px var(--color-scissors-glow);
+      color: var(--color-scissors);
+    }
+
+    .choice-placeholder svg {
+      width: 60px;
+      height: 60px;
+    }
+
+    .placeholder-icon {
+      font-weight: 300;
+      opacity: 0.5;
+    }
+
+    /* Result Banner */
+    .result-banner-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 220px;
+      text-align: center;
+    }
+
+    .result-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 1rem;
+    }
+
+    .result-text {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.05rem;
+      text-transform: uppercase;
+      transition: var(--transition-smooth);
+    }
+
+    .result-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Won / Lost classes for banner text styling */
+    .text-win {
+      color: var(--color-scissors);
+      text-shadow: 0 0 15px var(--color-scissors-glow);
+      animation: pulse 1s infinite alternate;
+    }
+
+    .text-lose {
+      color: var(--color-rock);
+      text-shadow: 0 0 15px var(--color-rock-glow);
+    }
+
+    .text-draw {
+      color: var(--color-paper);
+      text-shadow: 0 0 15px var(--color-paper-glow);
+    }
+
+    /* Interactive Controls */
+    .controls-section {
+      display: flex;
+      justify-content: center;
+    }
+
+    .choices-container {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .choice-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      outline: none;
+      transition: var(--transition-smooth);
+    }
+
+    .icon-wrapper {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--text-primary);
+      transition: var(--transition-smooth);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .icon-wrapper svg {
+      width: 36px;
+      height: 36px;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    /* Button Hover & Active States */
+    .choice-btn:hover .icon-wrapper {
+      transform: translateY(-8px);
+    }
+
+    .choice-btn:active .icon-wrapper {
+      transform: translateY(2px) scale(0.95);
+    }
+
+    .choice-btn:hover .btn-label {
+      color: var(--text-primary);
+    }
+
+    /* Button Individual Colors */
+    #rock-btn:hover .icon-wrapper {
+      border-color: var(--color-rock);
+      box-shadow: 0 0 20px var(--color-rock-glow);
+      color: var(--color-rock);
+    }
+
+    #paper-btn:hover .icon-wrapper {
+      border-color: var(--color-paper);
+      box-shadow: 0 0 20px var(--color-paper-glow);
+      color: var(--color-paper);
+    }
+
+    #scissors-btn:hover .icon-wrapper {
+      border-color: var(--color-scissors);
+      box-shadow: 0 0 20px var(--color-scissors-glow);
+      color: var(--color-scissors);
+    }
+
+    /* Footer / Reset Action */
+    .footer-controls {
+      display: flex;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.75rem 2rem;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .reset-btn:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.02);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.05);
+    }
+
+    .reset-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Shaking animations for duel boxes */
+    .shake-player {
+      animation: shakeLeft 0.5s ease;
+    }
+
+    .shake-computer {
+      animation: shakeRight 0.5s ease;
+    }
+
+    /* Keyframes */
+    @keyframes shakeLeft {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-10px) rotate(-5deg); }
+      50% { transform: translateY(10px) rotate(5deg); }
+      75% { transform: translateY(-5px) rotate(-3deg); }
+    }
+
+    @keyframes shakeRight {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-10px) rotate(5deg); }
+      50% { transform: translateY(10px) rotate(-5deg); }
+      75% { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.05); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .game-container {
+        padding: 1rem;
+        gap: 1.5rem;
+      }
+      
+      .header {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+      }
+      
+      .logo-area {
+        text-align: center;
+      }
+      
+      .arena {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 1.5rem;
+        min-height: auto;
+      }
+      
+      .result-banner-container {
+        grid-row: 1;
+      }
+      
+      .choice-placeholder {
+        width: 110px;
+        height: 110px;
+      }
+      
+      .choice-placeholder svg {
+        width: 48px;
+        height: 48px;
+      }
+      
+      .choices-container {
+        gap: 1rem;
+      }
+      
+      .icon-wrapper {
+        width: 75px;
+        height: 75px;
+      }
+      
+      .icon-wrapper svg {
+        width: 30px;
+        height: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <header class="header">
+      <div class="logo-area">
+        <h1>ROCK<br>PAPER<br>SCISSORS</h1>
+      </div>
+      
+      <div class="scoreboard">
+        <div class="score-card">
+          <span class="score-label">YOU</span>
+          <span id="player-score" class="score-value">0</span>
+        </div>
+        <div class="score-divider">:</div>
+        <div class="score-card">
+          <span class="score-label">CPU</span>
+          <span id="computer-score" class="score-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Game Arena / Duel Stage -->
+      <section class="arena" id="arena">
+        <div class="duel-box player-box">
+          <span class="box-title">YOUR CHOICE</span>
+          <div class="choice-placeholder" id="player-choice-display">
+            <span class="placeholder-icon">?</span>
+          </div>
+        </div>
+
+        <div class="result-banner-container">
+          <div class="result-banner" id="result-banner">
+            <span class="result-text" id="result-text">CHOOSE YOUR WEAPON</span>
+            <span class="result-subtitle" id="result-subtitle">Make your move to start!</span>
+          </div>
+        </div>
+
+        <div class="duel-box computer-box">
+          <span class="box-title">CPU CHOICE</span>
+          <div class="choice-placeholder" id="computer-choice-display">
+            <span class="placeholder-icon">?</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Player Controls -->
+      <section class="controls-section">
+        <div class="choices-container">
+          <button class="choice-btn" id="rock-btn" aria-label="Choose Rock">
+            <div class="icon-wrapper rock">
+              <!-- Rock SVG icon (Hand/Fist) -->
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                <path d="M12 2A10 10 0 1 0 22 12 10 10 0 0 0 12 2zm3.5 13.5a1.5 1.5 0 0 1-1.5 1.5H9.83a3 3 0 0 1-2.12-.88L6 14.41a1 1 0 0 1 0-1.41l.71-.71a1 1 0 0 1 1.41 0l.71.71h1v-4a1 1 0 0 1 2 0v1h1.5a1 1 0 0 1 1 1v1.5a1 1 0 0 1 1.5 0V11a1 1 0 0 1 2 0v3.5a1.5 1.5 0 0 1-.71 1z" />
+              </svg>
+            </div>
+            <span class="btn-label">ROCK</span>
+          </button>
+
+          <button class="choice-btn" id="paper-btn" aria-label="Choose Paper">
+            <div class="icon-wrapper paper">
+              <!-- Paper SVG icon (Open Hand) -->
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm5 11.5a2.5 2.5 0 0 1-2.5 2.5h-4.63a4 4 0 0 1-2.83-1.17L5.5 13.3a1 1 0 0 1 0-1.4l.7-.7a1 1 0 0 1 1.4 0l.9 1V7a1 1 0 0 1 2 0v6h1V5.5a1 1 0 0 1 2 0V13h1V6.5a1 1 0 0 1 2 0V13h1V8.5a1 1 0 0 1 2 0z" />
+              </svg>
+            </div>
+            <span class="btn-label">PAPER</span>
+          </button>
+
+          <button class="choice-btn" id="scissors-btn" aria-label="Choose Scissors">
+            <div class="icon-wrapper scissors">
+              <!-- Scissors SVG icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                <path d="M12 2A10 10 0 1 0 22 12 10 10 0 0 0 12 2zm3.5 13.5l-3-3 3-3a1.5 1.5 0 0 1 2.1 2.1L15.4 12l2.2 2.2a1.5 1.5 0 0 1-2.1 2.1zM8.5 7.5a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5zm0 6a1.5 1.5 0 1 1-1.5 1.5 1.5 1.5 0 0 1 1.5-1.5z" />
+              </svg>
+            </div>
+            <span class="btn-label">SCISSORS</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Control actions -->
+      <footer class="footer-controls">
+        <button id="reset-btn" class="reset-btn">RESET SCORE</button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Scoreboard Elements
+      const playerScoreEl = document.getElementById('player-score');
+      const computerScoreEl = document.getElementById('computer-score');
+
+      // Duel Stage Elements
+      const playerChoiceDisplay = document.getElementById('player-choice-display');
+      const computerChoiceDisplay = document.getElementById('computer-choice-display');
+      const resultText = document.getElementById('result-text');
+      const resultSubtitle = document.getElementById('result-subtitle');
+
+      // Controls Elements
+      const rockBtn = document.getElementById('rock-btn');
+      const paperBtn = document.getElementById('paper-btn');
+      const scissorsBtn = document.getElementById('scissors-btn');
+      const resetBtn = document.getElementById('reset-btn');
+
+      // Choices mappings and SVG content extracted from buttons
+      const choices = {
+        rock: {
+          elementId: 'rock-btn',
+          svg: document.querySelector('#rock-btn .svg-icon').outerHTML,
+          class: 'rock-selected'
+        },
+        paper: {
+          elementId: 'paper-btn',
+          svg: document.querySelector('#paper-btn .svg-icon').outerHTML,
+          class: 'paper-selected'
+        },
+        scissors: {
+          elementId: 'scissors-btn',
+          svg: document.querySelector('#scissors-btn .svg-icon').outerHTML,
+          class: 'scissors-selected'
+        }
+      };
+
+      // State Variables
+      let playerScore = parseInt(localStorage.getItem('rps-player-score')) || 0;
+      let computerScore = parseInt(localStorage.getItem('rps-computer-score')) || 0;
+      let isPlaying = false;
+
+      // Initialize Score display
+      playerScoreEl.textContent = playerScore;
+      computerScoreEl.textContent = computerScore;
+
+      // Game Logic Functions
+      function getComputerChoice() {
+        const keys = Object.keys(choices);
+        const randomIndex = Math.floor(Math.random() * keys.length);
+        return keys[randomIndex];
+      }
+
+      function determineWinner(player, computer) {
+        if (player === computer) return 'draw';
+        if (
+          (player === 'rock' && computer === 'scissors') ||
+          (player === 'paper' && computer === 'rock') ||
+          (player === 'scissors' && computer === 'paper')
+        ) {
+          return 'player';
+        }
+        return 'computer';
+      }
+
+      function playRound(playerChoice) {
+        if (isPlaying) return; // Prevent double clicks during animation
+        isPlaying = true;
+
+        // Reset styles & add shake animation
+        resetPlaceholderStyles();
+        
+        playerChoiceDisplay.classList.add('shake-player');
+        computerChoiceDisplay.classList.add('shake-computer');
+        
+        resultText.textContent = 'THINKING...';
+        resultText.className = 'result-text';
+        resultSubtitle.textContent = 'Anticipating the result...';
+
+        // Wait for shake animation to finish (500ms)
+        setTimeout(() => {
+          // Remove shake classes
+          playerChoiceDisplay.classList.remove('shake-player');
+          computerChoiceDisplay.classList.remove('shake-computer');
+
+          const computerChoice = getComputerChoice();
+          
+          // Update displays
+          updateDisplay(playerChoiceDisplay, playerChoice);
+          updateDisplay(computerChoiceDisplay, computerChoice);
+
+          // Determine result
+          const winner = determineWinner(playerChoice, computerChoice);
+          
+          if (winner === 'player') {
+            playerScore++;
+            localStorage.setItem('rps-player-score', playerScore);
+            
+            playerScoreEl.textContent = playerScore;
+            playerScoreEl.classList.add('bump');
+            setTimeout(() => playerScoreEl.classList.remove('bump'), 150);
+
+            resultText.textContent = 'YOU WIN!';
+            resultText.className = 'result-text text-win';
+            resultSubtitle.textContent = `${playerChoice.toUpperCase()} beats ${computerChoice.toUpperCase()}`;
+          } else if (winner === 'computer') {
+            computerScore++;
+            localStorage.setItem('rps-computer-score', computerScore);
+            
+            computerScoreEl.textContent = computerScore;
+            computerScoreEl.classList.add('bump');
+            setTimeout(() => computerScoreEl.classList.remove('bump'), 150);
+
+            resultText.textContent = 'YOU LOSE!';
+            resultText.className = 'result-text text-lose';
+            resultSubtitle.textContent = `${computerChoice.toUpperCase()} beats ${playerChoice.toUpperCase()}`;
+          } else {
+            resultText.textContent = "IT'S A DRAW";
+            resultText.className = 'result-text text-draw';
+            resultSubtitle.textContent = `Both selected ${playerChoice.toUpperCase()}`;
+          }
+
+          isPlaying = false;
+        }, 500);
+      }
+
+      function resetPlaceholderStyles() {
+        // Clear display content
+        playerChoiceDisplay.innerHTML = '<span class="placeholder-icon">?</span>';
+        computerChoiceDisplay.innerHTML = '<span class="placeholder-icon">?</span>';
+        
+        // Reset classes
+        playerChoiceDisplay.className = 'choice-placeholder';
+        computerChoiceDisplay.className = 'choice-placeholder';
+      }
+
+      function updateDisplay(displayElement, choice) {
+        displayElement.innerHTML = choices[choice].svg;
+        displayElement.classList.add('selected', choices[choice].class);
+      }
+
+      // Event Listeners
+      rockBtn.addEventListener('click', () => playRound('rock'));
+      paperBtn.addEventListener('click', () => playRound('paper'));
+      scissorsBtn.addEventListener('click', () => playRound('scissors'));
+
+      resetBtn.addEventListener('click', () => {
+        if (isPlaying) return;
+        
+        playerScore = 0;
+        computerScore = 0;
+        
+        localStorage.removeItem('rps-player-score');
+        localStorage.removeItem('rps-computer-score');
+        
+        playerScoreEl.textContent = 0;
+        computerScoreEl.textContent = 0;
+
+        resetPlaceholderStyles();
+        resultText.textContent = 'CHOOSE YOUR WEAPON';
+        resultText.className = 'result-text';
+        resultSubtitle.textContent = 'Make your move to start!';
+      });
+    });
+  </script>
+</body>
+</html>
